@@ -1,6 +1,6 @@
 // Alur: admin buat event -> gudang siapkan (scan) + "Sudah disiapkan" + PDF kirim
 // -> teknisi hanya melihat daftar -> gudang menerima barang kembali (scan QR atau centang) -> stok -> event selesai
-import { ref, push, set, update, runTransaction } from 'firebase/database';
+import { ref, push, set, update, runTransaction, get, query, orderByChild, equalTo } from 'firebase/database';
 import { db } from './firebase.js';
 import { audit } from './util.js';
 import { norm } from './pages/status.js';
@@ -68,6 +68,7 @@ export async function terimaKembali(a, ev, profile, { rusak = false, catatan = '
   await ubah(a, ['keluar'], rusak ? 'servis' : 'tersedia', null);
   await catat(a, rusak ? 'rusak' : 'masuk', profile, { eventId: ev.id, kondisi: rusak ? 'rusak' : 'baik', ...(catatan.trim() ? { catatan: catatan.trim() } : {}) });
   if (rusak) {
+    await buatTiket(a, profile, { eventId: ev.id, keluhan: catatan.trim() || `Rusak saat kembali dari ${ev.nama}` });
     notifRole(profile, 'admin', 'Alat rusak: ' + a.kode, `${a.nama || a.kode} rusak saat kembali dari ${ev.nama}. ${catatan.trim()}`, ev.id);
     try { await set(push(ref(db, 'laporanRusak')), { assetId: a.id, kode: a.kode, eventId: ev.id, uid: profile.uid, nama: profile.nama, catatan: catatan.trim() || 'Rusak saat dikembalikan', waktu: Date.now() }); } catch { /* opsional */ }
   }
@@ -86,6 +87,8 @@ export async function tandai(a, ke, profile, catatan) {
   const tipe = { servis: 'rusak', hilang: 'hilang', tersedia: 'pulih' }[ke];
   await ubah(a, ['tersedia', 'disiapkan', 'keluar', 'servis', 'hilang'], ke, null);
   await catat(a, tipe, profile, catatan ? { catatan } : {});
+  if (ke === 'servis') await buatTiket(a, profile, { keluhan: catatan || 'Ditandai rusak manual' });
+  else await tutupTiket(a, profile, ke === 'tersedia' ? 'selesai' : 'dibatalkan', `Unit ditandai ${ke} manual oleh ${profile.nama}`);
   const lbl = { servis: 'rusak / servis', hilang: 'hilang', tersedia: 'tersedia lagi' }[ke];
   notifRole(profile, profile.role === 'admin' ? 'warehouse' : 'admin', 'Status alat: ' + a.kode, `${a.nama || a.kode} ditandai ${lbl} oleh ${profile.nama}.${catatan ? ' ' + catatan : ''}`);
 }
@@ -149,4 +152,74 @@ export async function laporAlat(a, ev, profile, jenis, catatan) {
   const judul = `${jenis === 'rusak' ? 'Alat rusak' : 'Alat perlu dicek'}: ${a.kode}`;
   const pesan = `${profile.nama} (${ev.nama}): ${a.nama || a.kode}. ${txt}`;
   await Promise.all([notifRole(profile, 'warehouse', judul, pesan, ev.id), notifRole(profile, 'admin', judul, pesan, ev.id)]);
+}
+
+// ---- perbaikan (maintenance) ----
+// Alur tiket: menunggu -> dikerjakan -> selesai (unit tersedia lagi) / tidak_bisa (admin memutuskan)
+
+const TERBUKA = ['menunggu', 'dikerjakan'];
+const tiketAset = async (assetId) => Object.entries((await get(query(ref(db, 'perbaikan'), orderByChild('assetId'), equalTo(assetId)))).val() || {});
+
+// otomatis dipanggil saat unit menjadi servis/rusak. Satu unit hanya punya satu tiket terbuka.
+export async function buatTiket(a, profile, { keluhan = '', eventId = null } = {}) {
+  try {
+    if ((await tiketAset(a.id)).some(([, t]) => TERBUKA.includes(t.status))) return;
+    await set(push(ref(db, 'perbaikan')), {
+      assetId: a.id, kode: a.kode, nama: a.nama || '', kategori: a.kategori || '',
+      keluhan: String(keluhan).slice(0, 1000), status: 'menunggu', waktu: Date.now(),
+      dibuatOleh: profile.uid, dibuatOlehNama: profile.nama, ...(eventId ? { eventId } : {}),
+    });
+    notifRole(profile, 'maintenance', 'Perbaikan baru: ' + a.kode, `${a.nama || a.kode}: ${keluhan || 'rusak'}`);
+  } catch { /* tiket tidak boleh menggagalkan aksi utama */ }
+}
+
+// unit sudah ditandai tersedia/hilang manual: tutup tiket yang masih terbuka
+export async function tutupTiket(a, profile, status, catatan) {
+  try {
+    for (const [id, t] of await tiketAset(a.id)) {
+      if (TERBUKA.includes(t.status)) await update(ref(db, 'perbaikan/' + id), { status, selesaiWaktu: Date.now(), catatanKerja: catatan });
+    }
+  } catch { /* opsional */ }
+}
+
+// maintenance mengambil tiket (hanya satu orang yang bisa mengambil)
+export async function mulaiPerbaikan(t, profile) {
+  const r = await runTransaction(ref(db, 'perbaikan/' + t.id), (cur) => {
+    if (cur === null) return cur;
+    if (cur.status !== 'menunggu') return;
+    return { ...cur, status: 'dikerjakan', teknisiUid: profile.uid, teknisiNama: profile.nama, mulaiWaktu: Date.now() };
+  });
+  if (!r.committed) throw new Error(`${t.kode}: tiket sudah diambil orang lain atau sudah berubah.`);
+  await catat({ id: t.assetId, kode: t.kode }, 'perbaikan_mulai', profile, t.eventId ? { eventId: t.eventId } : {});
+  audit(profile.uid, 'perbaikan_mulai', t.kode).catch(() => {});
+  notifRole(profile, 'warehouse', 'Mulai diperbaiki: ' + t.kode, `${profile.nama} mengerjakan ${t.nama || t.kode}.`);
+}
+
+// maintenance menyelesaikan: berhasil -> unit tersedia lagi; tidak bisa -> tetap servis, admin diberi tahu
+export async function selesaiPerbaikan(t, profile, { berhasil, catatan = '', biaya = '' }) {
+  const txt = String(catatan).trim();
+  if (!txt) throw new Error('Isi catatan tindakan (apa yang dikerjakan).');
+  const a = { id: t.assetId, kode: t.kode };
+  if (berhasil) {
+    await ubah(a, ['servis'], 'tersedia', null);
+    await catat(a, 'perbaikan_selesai', profile, { catatan: txt });
+  }
+  const n = Number(String(biaya).replace(/\D/g, ''));
+  await update(ref(db, 'perbaikan/' + t.id), {
+    status: berhasil ? 'selesai' : 'tidak_bisa', selesaiWaktu: Date.now(), catatanKerja: txt.slice(0, 1000),
+    ...(n > 0 ? { biaya: n } : {}),
+  });
+  audit(profile.uid, berhasil ? 'perbaikan_selesai' : 'perbaikan_gagal', `${t.kode}: ${txt}`).catch(() => {});
+  const judul = berhasil ? 'Selesai diperbaiki: ' + t.kode : 'Tidak bisa diperbaiki: ' + t.kode;
+  const pesan = `${profile.nama}: ${txt}${berhasil ? ' Unit sudah tersedia lagi.' : ' Mohon admin memutuskan (pensiunkan / ganti).'}`;
+  await Promise.all([notifRole(profile, 'admin', judul, pesan), notifRole(profile, 'warehouse', judul, pesan)]);
+}
+
+// admin: unit yang tidak bisa diperbaiki dipensiunkan
+export async function pensiunkanUnit(t, profile) {
+  const a = { id: t.assetId, kode: t.kode };
+  await ubah(a, ['servis'], 'pensiun', null);
+  await catat(a, 'pensiun', profile, { catatan: 'Tidak bisa diperbaiki' });
+  await update(ref(db, 'perbaikan/' + t.id), { pensiun: true });
+  audit(profile.uid, 'pensiun_unit', t.kode).catch(() => {});
 }

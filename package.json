@@ -1,7 +1,7 @@
 {
   "name": "tst-event-control",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,7 +15,7 @@
     "@capacitor/cli": "^6.1.0",
     "@capacitor/core": "^6.1.0",
     "@capacitor/local-notifications": "^6.1.0",
-    "@capacitor/push-notifications": "^6.1.0",
+    "@capacitor/push-notifications": "^6.0.0",
     "barcode-detector": ">=2.2.0 <4.0.0",
     "firebase": "^10.13.0",
     "jsqr": "^1.4.0",

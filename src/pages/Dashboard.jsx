@@ -140,6 +140,25 @@ function TechEvent({ e, units }) {
   );
 }
 
+function Maintenance() {
+  const tk = useVal('perbaikan');
+  const { profile } = useAuth();
+  if (tk === undefined) return <Loading />;
+  const rows = list(tk);
+  const wait = rows.filter((x) => x.status === 'menunggu');
+  const mine = rows.filter((x) => x.status === 'dikerjakan' && x.teknisiUid === profile.uid);
+  const bulan = new Date().toISOString().slice(0, 7);
+  const done = rows.filter((x) => x.status === 'selesai' && new Date(x.selesaiWaktu || 0).toISOString().startsWith(bulan)).length;
+  return (
+    <>
+      <div className="tiles stagger">
+        <StatCard n={wait.length} l="Menunggu" icon="tools" tone="gold" /><StatCard n={mine.length} l="Saya kerjakan" icon="activity" tone="violet" /><StatCard n={done} l="Selesai bulan ini" icon="check" tone="cyan" />
+      </div>
+      <p><Link className="btn" to="/perbaikan">Buka daftar perbaikan</Link></p>
+    </>
+  );
+}
+
 function Teknisi({ evs, a, t, uid }) {
   const mine = evs.filter((e) => e.teknisi?.[uid] && e.selesai >= t).sort((x, y) => x.mulai.localeCompare(y.mulai));
   return (
@@ -170,12 +189,13 @@ export default function Dashboard() {
     <>
       <section className="dash-welcome">
         <div><h1>Halo, {profile.nama} <span aria-hidden="true">👋</span></h1><p>Berikut ringkasan aktivitas operasional hari ini.</p></div>
-        <div className="row">{role !== 'teknisi' && <Link className="btn" to="/scan"><Icon n="qr" size={18} />Scan QR</Link>}<Link className="btn ghost" to="/event">{role === 'teknisi' ? 'Tugas saya' : 'Kelola event'}</Link></div>
+        <div className="row">{role !== 'teknisi' && <Link className="btn" to="/scan"><Icon n="qr" size={18} />{role === 'maintenance' ? 'Cek unit' : 'Scan QR'}</Link>}{role === 'maintenance' ? <Link className="btn ghost" to="/perbaikan">Perbaikan</Link> : <Link className="btn ghost" to="/event">{role === 'teknisi' ? 'Tugas saya' : 'Kelola event'}</Link>}</div>
       </section>
       <div className="dash-body">
-        <LateBox late={late} events={events} />
+        {role !== 'maintenance' && <LateBox late={late} events={events} />}
         {role === 'admin' && <Admin a={a} evs={evs} t={t} />}
         {role === 'warehouse' && <Warehouse a={a} evs={evs} t={t} />}
+        {role === 'maintenance' && <Maintenance />}
         {role === 'teknisi' && <Teknisi evs={evs} a={a} t={t} uid={profile.uid} />}
         <h2>Status unit ({a.length})</h2>
         <div className="status-grid">

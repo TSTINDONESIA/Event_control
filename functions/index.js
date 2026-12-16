@@ -67,7 +67,7 @@ export const buatPengguna = onCall(callOpt, async (req) => {
   const { nama, email, password, role } = req.data || {};
   if (!nama?.trim() || !/^\S+@\S+\.\S+$/.test(email || '')) throw new HttpsError('invalid-argument', 'Nama dan email wajib diisi dengan benar.');
   if (typeof password !== 'string' || password.length < 8) throw new HttpsError('invalid-argument', 'Password minimal 8 karakter.');
-  if (!['admin', 'warehouse', 'teknisi'].includes(role)) throw new HttpsError('invalid-argument', 'Role tidak valid.');
+  if (!['admin', 'warehouse', 'teknisi', 'maintenance'].includes(role)) throw new HttpsError('invalid-argument', 'Role tidak valid.');
   let u;
   try { u = await getAuth().createUser({ email: email.trim(), password, displayName: nama.trim() }); }
   catch (e) {

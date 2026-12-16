@@ -17,7 +17,7 @@ export default function Inventory() {
   const [st, setSt] = useState('');
   const [f, setF] = useState({ nama: '', kategori: '', jumlah: 1 });
   const [msg, setMsg] = useState('');
-  const canWrite = profile.role !== 'teknisi';
+  const canWrite = profile.role === 'admin' || profile.role === 'warehouse';
   const all = list(assets);
 
   async function add(e) {

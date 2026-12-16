@@ -15,7 +15,8 @@ export default function Asset() {
   const a0 = useVal('assets/' + id);
   const events = useVal('events');
   const assetsAll = useVal('assets');
-  const staff = profile.role !== 'teknisi';
+  const staff = profile.role === 'admin' || profile.role === 'warehouse';
+  const mnt = profile.role === 'maintenance';
   const tx = useByChild('transactions', 'assetId', id, staff);
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState('');
@@ -26,7 +27,7 @@ export default function Asset() {
   if (a0 === undefined || events === undefined) return <div className="pad"><Loading /></div>;
   if (a0 === null) return (
     <div className="pad">
-      {profile.role !== 'teknisi' && labelId(id) ? (
+      {staff && labelId(id) ? (
         <div className="next"><h3>Label ini belum terdaftar</h3><p>Isi nama dan kategori barang agar masuk ke stok.</p><Link className="btn big" to={'/daftar?id=' + id}>Daftarkan unit ini</Link></div>
       ) : <p>Unit tidak ditemukan. <Link to="/inventaris">Kembali</Link></p>}
     </div>
@@ -46,7 +47,7 @@ export default function Asset() {
   return (
     <>
       <Band title={a.kode} sub={`${a.nama}${a.kategori ? ' · ' + a.kategori : ''}`}>
-        <Badge s={a.status} /><Link className="btn ghost" to="/inventaris" >← Inventaris</Link>
+        <Badge s={a.status} />{staff ? <Link className="btn ghost" to="/inventaris" >← Inventaris</Link> : <Link className="btn ghost" to="/scan">← Scan</Link>}
       </Band>
       <div className="pad">
         {msg && <p className="err" role="alert">{msg}</p>}
@@ -65,6 +66,7 @@ export default function Asset() {
           <button className="dark" onClick={() => window.print()}>Cetak label</button>
         </div>
 
+        {(staff || mnt) && a.status === 'servis' && <p><Link className="btn" to="/perbaikan">Lihat tiket perbaikan unit ini</Link></p>}
         {staff && (
           <>
             <div className="row">

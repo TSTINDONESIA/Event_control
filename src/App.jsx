@@ -18,6 +18,7 @@ import Labels from './pages/Labels.jsx';
 import Users from './pages/Users.jsx';
 import Password from './pages/Password.jsx';
 import Daftar from './pages/Daftar.jsx';
+import Perbaikan from './pages/Perbaikan.jsx';
 import SuratJalan from './pages/SuratJalan.jsx';
 import Notifikasi, { Bell, NotifBridge } from './Notif.jsx';
 
@@ -32,7 +33,8 @@ const TITLES = {
   '/daftar': ['Daftarkan unit via scan', 'Tempel label, scan, isi nama. Unit langsung masuk stok.'],
   '/notifikasi': ['Notifikasi', 'Info tugas dan status alat untuk akun Anda.'],
   '/password': ['Ganti password', 'Jaga kerahasiaan akun Anda.'],
-  '/pengguna': ['Pengguna & peran', 'Kelola akun Admin, Warehouse, dan Teknisi.'],
+  '/perbaikan': ['Perbaikan', 'Alat rusak yang menunggu atau sedang diperbaiki.'],
+  '/pengguna': ['Pengguna & peran', 'Kelola akun Admin, Warehouse, Maintenance, dan Teknisi.'],
 };
 
 function Setup() {
@@ -73,14 +75,18 @@ export default function App() {
   if (loading || splash) return <Splash />;
   if (!user) return <Login error={error} />;
   const role = profile.role;
-  const staff = role !== 'teknisi';
+  const staff = role === 'admin' || role === 'warehouse';
+  const mnt = role === 'maintenance';
+  const bisaPerbaikan = staff || mnt;
   const close = () => setOpen(false);
   const band = TITLES[pathname];
   const tgl = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const items = [
     ['/dashboard', 'Dashboard', 'home', true],
-    ['/event', 'Event & Tugas', 'calendar', true],
+    ['/event', 'Event & Tugas', 'calendar', !mnt],
+    ['/scan', 'Cek Unit', 'qr', mnt],
     ['/stok', 'Stok Gudang', 'warehouse', staff],
+    ['/perbaikan', 'Perbaikan', 'tools', bisaPerbaikan],
     ['/inventaris', 'Inventaris', 'box', staff],
     ['/scan', 'Scan QR', 'qr', staff],
     ['/laporan', 'Laporan', 'chart', role === 'admin'],
@@ -88,7 +94,9 @@ export default function App() {
   ].filter((x) => x[3]);
   const bottom = staff
     ? [['/dashboard', 'Beranda', 'home'], ['/event', 'Event', 'calendar'], ['/scan', 'Scan', 'qr', true], ['/inventaris', 'Inventaris', 'box'], ['/stok', 'Gudang', 'warehouse']]
-    : [['/dashboard', 'Beranda', 'home'], ['/event', 'Tugas', 'calendar'], ['/password', 'Akun', 'key']];
+    : mnt
+      ? [['/dashboard', 'Beranda', 'home'], ['/perbaikan', 'Perbaikan', 'tools'], ['/scan', 'Scan', 'qr', true], ['/password', 'Akun', 'key']]
+      : [['/dashboard', 'Beranda', 'home'], ['/event', 'Tugas', 'calendar'], ['/password', 'Akun', 'key']];
   const initial = (profile.nama || '?').trim().charAt(0).toUpperCase();
   const search = (e) => { e.preventDefault(); nav('/inventaris?q=' + encodeURIComponent(q.trim())); };
   return (
@@ -127,15 +135,17 @@ export default function App() {
           <Routes location={shown}>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/event" element={<Events />} />
-            <Route path="/event/:id" element={<EventDetail />} />
-            <Route path="/surat-jalan/:id" element={<SuratJalan />} />
+            {!mnt && <Route path="/event" element={<Events />} />}
+            {!mnt && <Route path="/event/:id" element={<EventDetail />} />}
+            {!mnt && <Route path="/surat-jalan/:id" element={<SuratJalan />} />}
             <Route path="/password" element={<Password />} />
             <Route path="/notifikasi" element={<Notifikasi />} />
             {staff && <Route path="/stok" element={<Stok />} />}
             {staff && <Route path="/inventaris" element={<Inventory />} />}
             {staff && <Route path="/aset/:id" element={<Asset />} />}
-            {staff && <Route path="/scan" element={<Scan />} />}
+            {bisaPerbaikan && <Route path="/scan" element={<Scan />} />}
+            {bisaPerbaikan && <Route path="/perbaikan" element={<Perbaikan />} />}
+            {mnt && <Route path="/aset/:id" element={<Asset />} />}
             {staff && <Route path="/daftar" element={<Daftar />} />}
             {staff && <Route path="/label" element={<Labels />} />}
             {role === 'admin' && <Route path="/laporan" element={<Report />} />}

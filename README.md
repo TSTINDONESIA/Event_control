@@ -6,6 +6,7 @@ React + Vite + Firebase (Auth + Realtime Database + Cloud Functions). Web (PWA) 
 ## Alur kerja
 1. **Admin** membuat event, menugaskan teknisi, mengisi kebutuhan alat (teks bebas, mis. `5 Delegate Mic`).
 2. **Gudang** menyiapkan alat dengan scan QR, lalu **Kirim ke teknisi** (tercatat + PDF).
+3. **Alat rusak** otomatis jadi *tiket perbaikan*. **Maintenance** mengambil tiket, memperbaiki, lalu menekan *Selesai diperbaiki* (unit tersedia lagi) atau *Tidak bisa diperbaiki* (admin memutuskan).
 3. **Teknisi** hanya melihat daftar alat (tanpa tombol terima/kembalikan); boleh melapor alat rusak.
 4. **Gudang** menerima barang kembali dengan memilih **Scan QR** atau **Centang saja** (tandai *Rusak* + catatan bila perlu), lalu *Terima ke stok*. Semua kembali, event selesai.
 5. **Admin** memantau lewat Dashboard dan Laporan; *Surat Jalan* siap cetak dari halaman event.
@@ -17,6 +18,8 @@ React + Vite + Firebase (Auth + Realtime Database + Cloud Functions). Web (PWA) 
 | Inventaris, daftar unit, cetak QR | ✓ | ✓ | |
 | Laporan, kelola pengguna, cadangan | ✓ | | |
 | Lihat event, lapor alat | ✓ | ✓ | ✓ |
+| Lihat tiket perbaikan | ✓ | ✓ | |
+| Ambil & kerjakan tiket perbaikan, cek unit (scan) | ✓ | | peran **maintenance** |
 
 ## Pemasangan (project Firebase milik perusahaan)
 Gunakan project Firebase atas nama akun perusahaan (bukan akun pribadi), dengan paket **Blaze** (Cloud Functions mewajibkannya; pemakaian kecil biasanya tetap hampir gratis).

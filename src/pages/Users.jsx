@@ -45,7 +45,7 @@ export default function Users() {
         <input type="email" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
         <input type="password" autoComplete="new-password" placeholder="Password awal (min 8)" minLength={8} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
         <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
-          <option value="teknisi">teknisi</option><option value="warehouse">warehouse</option><option value="admin">admin</option>
+          <option value="teknisi">teknisi</option><option value="maintenance">maintenance</option><option value="warehouse">warehouse</option><option value="admin">admin</option>
         </select>
         <button disabled={busy}>{busy ? 'Membuat…' : 'Buat pengguna'}</button>
       </form>
@@ -57,7 +57,7 @@ export default function Users() {
           return (
             <tr key={u.id}><td>{u.nama}{me && ' (Anda)'}</td><td><input defaultValue={u.email} onBlur={(e) => e.target.value.trim() !== (u.email || '') && patch(u.id, { email: e.target.value.trim() })} /></td>
               <td><select disabled={me} value={u.role} onChange={(e) => patch(u.id, { role: e.target.value })}>
-                <option>teknisi</option><option>warehouse</option><option>admin</option></select></td>
+                <option>teknisi</option><option>maintenance</option><option>warehouse</option><option>admin</option></select></td>
               <td><input type="checkbox" disabled={me} checked={u.aktif === true} onChange={(e) => patch(u.id, { aktif: e.target.checked })} /></td>
               <td><button className="ghost" onClick={() => sendPasswordResetEmail(auth, u.email).then(() => setMsg('Email reset dikirim ke ' + u.email)).catch((x) => setMsg(x.message))}>Kirim reset</button></td>
               <td><button className="danger" disabled={me} title={me ? 'Akun Anda sendiri tidak bisa dihapus' : 'Hapus pengguna'} onClick={() => hapus(u)}>Hapus</button></td></tr>

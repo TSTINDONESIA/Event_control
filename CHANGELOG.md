@@ -1,3 +1,8 @@
+# Perubahan v2.1.0 (peran Maintenance / perbaikan)
+
+**Fitur**: peran baru `maintenance`; halaman *Perbaikan* (tiket menunggu / dikerjakan / selesai); tiket dibuat otomatis saat unit rusak; notifikasi ke maintenance, admin, dan gudang; riwayat unit mencatat mulai & selesai diperbaiki; admin bisa memensiunkan unit yang tidak bisa diperbaiki.
+**Rules**: node `perbaikan` baru; maintenance hanya boleh mengubah unit berstatus servis menjadi servis/tersedia. **Wajib publish ulang `database.rules.json` dan deploy functions.**
+
 # Perubahan v2.0.0 (persiapan pemakaian kantor)
 
 **Repo**: hapus ±30 file mati/duplikat (folder `interpreter/`, halaman lama, salinan config di `src/pages/`, `SuratJalan.jsx` root, `google-services.json`). `package.json` dilengkapi (react-router-dom, Capacitor). README ditulis ulang.

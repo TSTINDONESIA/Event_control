@@ -15,6 +15,7 @@ export const norm = (s) => LEGACY[s] || s;
 export const TIPE = {
   siapkan: 'Disiapkan', batal: 'Batal siap', keluar: 'Dikirim ke teknisi', masuk: 'Kembali ke gudang',
   rusak: 'Ditandai rusak', pulih: 'Tersedia lagi', hilang: 'Ditandai hilang',
+  perbaikan_mulai: 'Mulai diperbaiki', perbaikan_selesai: 'Selesai diperbaiki', pensiun: 'Dipensiunkan',
 };
 
 // tahap event
@@ -30,4 +31,13 @@ export const TAHAP = {
   diterima: { label: 'Diterima teknisi',         cls: 'digunakan' },
   kembali:  { label: 'Dikembalikan, tunggu dicek gudang', cls: 'menunggu_kembali' },
   selesai:  { label: 'Selesai',                  cls: 'tersedia' },
+};
+
+// tiket perbaikan: menunggu -> dikerjakan -> selesai (unit tersedia lagi) atau tidak_bisa (admin putuskan)
+export const PERBAIKAN = {
+  menunggu:   { label: 'Menunggu',          cls: 'servis' },
+  dikerjakan: { label: 'Sedang dikerjakan', cls: 'keluar' },
+  selesai:    { label: 'Selesai',           cls: 'tersedia' },
+  tidak_bisa: { label: 'Tidak bisa diperbaiki', cls: 'hilang' },
+  dibatalkan: { label: 'Dibatalkan',        cls: 'pensiun' },
 };

@@ -28,7 +28,7 @@ export default function Scan() {
     const id = resolve(text);
     if (id) { done.current = true; bunyi.scan(); nav('/aset/' + id); return; }
     const lid = labelId(text);
-    if (lid && profile.role !== 'teknisi') { done.current = true; bunyi.scan(); nav('/daftar?id=' + lid); return; } // label baru: daftarkan
+    if (lid && (profile.role === 'admin' || profile.role === 'warehouse')) { done.current = true; bunyi.scan(); nav('/daftar?id=' + lid); return; } // label baru: daftarkan
     bunyi.gagal(); setErr('QR / kode tidak dikenali: ' + text);
   }
   return (

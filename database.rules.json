@@ -15,7 +15,7 @@
           ".validate": "newData.isBoolean()"
         },
         "role": {
-          ".validate": "newData.val().matches(/^(admin|warehouse|teknisi)$/)"
+          ".validate": "newData.val().matches(/^(admin|warehouse|teknisi|maintenance)$/)"
         },
         "wajibGanti": {
           ".write": "auth!=null&&auth.uid===$uid&&root.child('users/'+auth.uid+'/aktif').val()===true",
@@ -26,7 +26,7 @@
     "assets": {
       ".read": "auth!=null&&root.child('users/'+auth.uid+'/aktif').val()===true",
       "$id": {
-        ".write": "(root.child('users/'+auth.uid+'/role').val()==='admin'||root.child('users/'+auth.uid+'/role').val()==='warehouse')&&root.child('users/'+auth.uid+'/aktif').val()===true",
+        ".write": "(root.child('users/'+auth.uid+'/role').val()==='admin'||root.child('users/'+auth.uid+'/role').val()==='warehouse'||(root.child('users/'+auth.uid+'/role').val()==='maintenance'&&data.child('status').val()==='servis'&&newData.child('status').val().matches(/^(servis|tersedia)$/)))&&root.child('users/'+auth.uid+'/aktif').val()===true",
         ".validate": "newData.hasChildren(['kode','status'])",
         "status": {
           ".validate": "newData.val().matches(/^(tersedia|dialokasikan|disiapkan|keluar|diterima|digunakan|menunggu_kembali|servis|rusak|hilang|pensiun)$/)"
@@ -62,7 +62,7 @@
         "assetId"
       ],
       "$tx": {
-        ".write": "!data.exists()&&(root.child('users/'+auth.uid+'/role').val()==='admin'||root.child('users/'+auth.uid+'/role').val()==='warehouse')&&root.child('users/'+auth.uid+'/aktif').val()===true",
+        ".write": "!data.exists()&&(root.child('users/'+auth.uid+'/role').val()==='admin'||root.child('users/'+auth.uid+'/role').val()==='warehouse'||root.child('users/'+auth.uid+'/role').val()==='maintenance')&&root.child('users/'+auth.uid+'/aktif').val()===true",
         ".validate": "newData.hasChildren(['tipe','assetId','petugas','waktu'])&&newData.child('waktu').isNumber()",
         "petugas": {
           ".validate": "newData.val()===auth.uid"
@@ -111,7 +111,7 @@
           "waktu"
         ],
         "$id": {
-          ".write": "!data.exists()&&root.child('users/'+auth.uid+'/aktif').val()===true&&($role==='admin'||$role==='warehouse')",
+          ".write": "!data.exists()&&root.child('users/'+auth.uid+'/aktif').val()===true&&($role==='admin'||$role==='warehouse'||$role==='maintenance')",
           ".validate": "newData.hasChildren(['judul','pesan','waktu','dari'])&&newData.child('dari').val()===auth.uid&&newData.child('judul').val().length<=200&&newData.child('pesan').val().length<=600"
         }
       }
@@ -128,6 +128,23 @@
       "$uid": {
         "$token": {
           ".write": "auth!=null&&auth.uid===$uid&&root.child('users/'+auth.uid+'/aktif').val()===true"
+        }
+      }
+    },
+    "perbaikan": {
+      ".read": "(root.child('users/'+auth.uid+'/role').val()==='admin'||root.child('users/'+auth.uid+'/role').val()==='warehouse'||root.child('users/'+auth.uid+'/role').val()==='maintenance')&&root.child('users/'+auth.uid+'/aktif').val()===true",
+      ".indexOn": [
+        "assetId",
+        "status"
+      ],
+      "$id": {
+        ".write": "(root.child('users/'+auth.uid+'/role').val()==='admin'||root.child('users/'+auth.uid+'/role').val()==='warehouse'||root.child('users/'+auth.uid+'/role').val()==='maintenance')&&root.child('users/'+auth.uid+'/aktif').val()===true",
+        ".validate": "newData.hasChildren(['assetId','kode','keluhan','status','waktu'])&&newData.child('keluhan').isString()&&newData.child('keluhan').val().length<=1000",
+        "status": {
+          ".validate": "newData.val().matches(/^(menunggu|dikerjakan|selesai|tidak_bisa|dibatalkan)$/)"
+        },
+        "catatanKerja": {
+          ".validate": "newData.isString()&&newData.val().length<=1000"
         }
       }
     }
